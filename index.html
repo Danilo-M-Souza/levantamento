@@ -101,7 +101,7 @@ ol.how li{margin-bottom:6px}
     <p class="sub">Para identificarmos o seu levantamento.</p>
     <label class="f">Nome completo<input type="text" id="nome" autocomplete="name" maxlength="80"></label>
     <label class="f">Telefone (WhatsApp) <small>DDD + número, sem o +55</small><input type="tel" id="tel" autocomplete="tel" inputmode="tel" placeholder="(19) 99999-9999" maxlength="16"></label>
-    <label class="f">Cidade da obra <small>opcional</small><input type="text" id="cidade" autocomplete="address-level2" maxlength="60"></label>
+    <label class="f">Cidade <small>opcional</small><input type="text" id="cidade" autocomplete="address-level2" maxlength="60"></label>
     <label class="check"><input type="checkbox" id="lgpd"><span>Autorizo a Automatize Energia a usar estes dados e fotos somente para elaborar a proposta do meu sistema solar.</span></label>
     <p class="err" id="err1" aria-live="polite"></p>
     <button class="primary" id="go1" type="button">Continuar</button>
@@ -237,7 +237,7 @@ function show(t){
   document.querySelectorAll('.steps span').forEach((s,i)=>s.classList.toggle('on',i<n));
   $('#h-step').textContent='Passo '+n+' de 3 · '+['Seus dados','Seus equipamentos','Enviar'][n-1];
   const pn=(st.cliente.nome||'').split(' ')[0];
-  const T={dados:['Levantamento de equipamentos','Fotografe os aparelhos da sua casa e a Automatize Energia dimensiona o seu sistema solar.'],
+  const T={dados:['Levantamento de equipamentos','Fotografe os aparelhos da sua casa e a Automatize Energia dimensiona o seu sistema de backup de energia (inversor híbrido + baterias).'],
     itens:['Olá'+(pn?', '+pn:'')+'!','Adicione um item para cada aparelho elétrico.'],
     tipo:['Novo equipamento','Escolha o tipo, tire a foto e responda.'],edit:['Novo equipamento','Uma foto e poucas perguntas.'],
     enviar:['Quase lá','Envie o levantamento para o seu consultor.'],fim:['Obrigado!','Recebendo o arquivo, montamos o seu projeto.']}[t];
