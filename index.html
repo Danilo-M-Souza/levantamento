@@ -100,7 +100,7 @@ ol.how li{margin-bottom:6px}
     <h2>Seus dados</h2>
     <p class="sub">Para identificarmos o seu levantamento.</p>
     <label class="f">Nome completo<input type="text" id="nome" autocomplete="name" maxlength="80"></label>
-    <label class="f">Telefone (WhatsApp)<input type="tel" id="tel" autocomplete="tel" inputmode="tel" placeholder="(19) 91234-5678" maxlength="16"></label>
+    <label class="f">Telefone (WhatsApp) <small>DDD + número, sem o +55</small><input type="tel" id="tel" autocomplete="tel" inputmode="tel" placeholder="(19) 99999-9999" maxlength="16"></label>
     <label class="f">Cidade da obra <small>opcional</small><input type="text" id="cidade" autocomplete="address-level2" maxlength="60"></label>
     <label class="check"><input type="checkbox" id="lgpd"><span>Autorizo a Automatize Energia a usar estes dados e fotos somente para elaborar a proposta do meu sistema solar.</span></label>
     <p class="err" id="err1" aria-live="polite"></p>
@@ -176,11 +176,12 @@ ol.how li{margin-bottom:6px}
 <script>
 {
 /* ======= Configuração ======= */
-const WHATSAPP_PADRAO=''; // ex.: '5519999999999' — usado quando o link não traz ?consultor=
+const WHATSAPP_PADRAO='5519974074447'; // usado quando o link não traz ?consultor=
+const NOME_PADRAO='Danilo';
 /* ============================ */
 const $=s=>document.querySelector(s);
 const par=new URLSearchParams(location.search);
-const CONSULTOR={numero:(par.get('consultor')||WHATSAPP_PADRAO).replace(/\D/g,''),nome:(par.get('nome')||'').slice(0,40)};
+const CONSULTOR={numero:(par.get('consultor')||WHATSAPP_PADRAO).replace(/\D/g,''),nome:(par.get('consultor')?(par.get('nome')||''):(par.get('nome')||NOME_PADRAO)).slice(0,40)};
 const USO=['O dia todo','Várias horas (4–8 h)','Algumas horas (1–3 h)','Menos de 1 hora','Não sei'];
 const NOITE=['Sim','Não','Às vezes','Não sei'];
 const IC={
