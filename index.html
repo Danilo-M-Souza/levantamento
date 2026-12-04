@@ -62,7 +62,16 @@ button,.btn{font:inherit;font-weight:700;font-size:16px;cursor:pointer;border-ra
 @media(min-width:480px){.tipos{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:6px}
 .ph{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#f1f5f6;border:1.5px dashed #f3b778;display:grid;place-items:center;text-align:center;color:var(--orange-d);font-size:13px;font-weight:600;padding:10px;cursor:pointer}
-.ph.req{background:#fff6ec}
+.lote{display:grid;gap:8px;margin-bottom:14px}
+.lrow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#f7fafa}
+.lrow.on{border-color:var(--orange);background:#fff6ec}
+.lrow svg{width:30px;height:30px;color:var(--orange-d)}
+.lrow span{font-weight:600;font-size:14.5px;line-height:1.25}
+.lrow .qty{margin:0;gap:6px}
+.lrow .qty button{width:40px;min-height:40px;font-size:20px}
+.lrow .qty output{min-width:26px;font-size:17px}
+.noimg{width:64px;height:64px;border-radius:8px;background:#fff6ec;display:grid;place-items:center;color:var(--orange-d)}
+.noimg svg{width:32px;height:32px}
 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ph .cap{position:absolute;left:6px;bottom:6px;background:rgba(21,57,67,.85);color:#fff;font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:6px}
 .ph .tr{position:absolute;right:6px;top:6px;background:rgba(255,255,255,.95);color:var(--navy);font-size:12.5px;padding:4px 10px;border-radius:8px}
@@ -112,6 +121,7 @@ ol.how li{margin-bottom:6px}
       <h2>Seus equipamentos</h2>
       <p class="sub">Adicione cada aparelho elétrico da casa. Leva menos de um minuto cada.</p>
       <button class="add" id="add" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar item</button>
+      <button class="ghost" id="lote-btn" type="button" style="margin-top:10px">Adicionar vários de uma vez</button>
       <ul class="list" id="list"></ul>
       <p class="empty" id="empty">Nenhum item ainda. Toque em “Adicionar item” para começar.</p>
     </div>
@@ -126,12 +136,25 @@ ol.how li{margin-bottom:6px}
     <p style="text-align:center;margin:12px 0 0"><button class="link" id="t-cancel" type="button">Cancelar</button></p>
   </section>
 
+  <section id="s-lote" class="card" hidden>
+    <h2>Adicionar vários de uma vez</h2>
+    <p class="sub">Marque quantos aparelhos de cada tipo a casa tem. Depois, se quiser, toque em “Editar” em cada um para detalhar ou fotografar.</p>
+    <div class="lote" id="lote"></div>
+    <p class="hint">Para outros aparelhos, use “Adicionar item” e escolha “Outro aparelho”.</p>
+    <p class="err" id="err4" aria-live="polite"></p>
+    <div class="row2">
+      <button class="ghost" id="lote-cancel" type="button">Cancelar</button>
+      <button class="primary" id="lote-ok" type="button">Adicionar itens</button>
+    </div>
+  </section>
+
   <section id="s-edit" class="card" hidden>
     <h2 id="e-title"></h2>
     <p class="sub" id="e-sub"></p>
     <div class="photos" id="photos"></div>
     <p class="hint" id="e-hint"></p>
     <label class="f" id="apl"><span id="apl-t"></span><input type="text" id="apelido" maxlength="60"></label>
+    <label class="f">Detalhes <small>opcional — ex.: marca, modelo, potência, “10 lâmpadas LED de 9 W”</small><input type="text" id="detalhes" maxlength="120"></label>
     <div class="q">Quantos iguais a este?</div>
     <div class="qty"><button type="button" id="qm" aria-label="Diminuir quantidade">−</button><output id="qv">1</output><button type="button" id="qp" aria-label="Aumentar quantidade">+</button></div>
     <div id="perg"></div>
@@ -140,7 +163,8 @@ ol.how li{margin-bottom:6px}
       <button class="ghost" id="e-cancel" type="button">Cancelar</button>
       <button class="primary" id="e-save" type="button">Salvar item</button>
     </div>
-    <p style="text-align:center;margin:10px 0 0"><button class="link" id="e-del" type="button" hidden>Remover este item</button></p>
+    <p style="text-align:center;margin:10px 0 0"><button class="link" id="e-save2" type="button">Salvar e adicionar outro</button></p>
+    <p style="text-align:center;margin:0"><button class="link" id="e-del" type="button" hidden>Remover este item</button></p>
   </section>
 
   <section id="s-enviar" class="card" hidden>
@@ -231,15 +255,15 @@ function persist(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){try
 const fmtTel=v=>{const d=v.replace(/\D/g,'').slice(0,11);if(d.length<=2)return d?'('+d:'';if(d.length<=6)return'('+d.slice(0,2)+') '+d.slice(2);if(d.length<=10)return'('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6);return'('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7)};
 
 function show(t){
-  if(['tipo','edit','fim'].includes(t)===false){st.tela=t;persist()}
-  for(const id of['dados','itens','tipo','edit','enviar','fim'])$('#s-'+id).hidden=id!==t;
-  const n={dados:1,itens:2,tipo:2,edit:2,enviar:3,fim:3}[t];
+  if(['tipo','edit','lote','fim'].includes(t)===false){st.tela=t;persist()}
+  for(const id of['dados','itens','tipo','lote','edit','enviar','fim'])$('#s-'+id).hidden=id!==t;
+  const n={dados:1,itens:2,tipo:2,lote:2,edit:2,enviar:3,fim:3}[t];
   document.querySelectorAll('.steps span').forEach((s,i)=>s.classList.toggle('on',i<n));
   $('#h-step').textContent='Passo '+n+' de 3 · '+['Seus dados','Seus equipamentos','Enviar'][n-1];
   const pn=(st.cliente.nome||'').split(' ')[0];
   const T={dados:['Levantamento de equipamentos','Fotografe os aparelhos da sua casa e a Automatize Energia dimensiona o seu sistema de backup de energia (inversor híbrido + baterias).'],
     itens:['Olá'+(pn?', '+pn:'')+'!','Adicione um item para cada aparelho elétrico.'],
-    tipo:['Novo equipamento','Escolha o tipo, tire a foto e responda.'],edit:['Novo equipamento','Uma foto e poucas perguntas.'],
+    tipo:['Novo equipamento','Escolha o tipo e responda. A foto é opcional.'],lote:['Vários de uma vez','Marque as quantidades e pronto.'],edit:['Novo equipamento','Poucas perguntas. A foto é opcional, mas ajuda.'],
     enviar:['Quase lá','Envie o levantamento para o seu consultor.'],fim:['Obrigado!','Recebendo o arquivo, montamos o seu projeto.']}[t];
   $('#h-title').textContent=T[0];$('#h-text').textContent=T[1];
   if(t==='itens')renderList();if(t==='enviar')renderSum();
@@ -261,7 +285,7 @@ const tbox=$('#tipos');
 for(const t of TIPOS){const b=document.createElement('button');b.type='button';
   b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[t.id]+'</svg>';
   const s=document.createElement('span');s.textContent=t.nome;b.appendChild(s);
-  b.addEventListener('click',()=>{ed={id:gid(),tipo:t.id,apelido:'',qtd:1,resp:{},fotos:{},novo:true};openEdit()});tbox.appendChild(b)}
+  b.addEventListener('click',()=>{ed={id:gid(),tipo:t.id,apelido:'',detalhes:'',qtd:1,resp:{},fotos:{},novo:true};openEdit()});tbox.appendChild(b)}
 $('#add').addEventListener('click',()=>show('tipo'));
 $('#t-cancel').addEventListener('click',()=>show('itens'));
 
@@ -279,9 +303,9 @@ $('#cam').addEventListener('change',async e=>{
 function renderPhotos(){
   const t=tipo(ed.tipo),box=$('#photos');box.textContent='';
   for(const[k,label,req]of t.fotos){
-    const d=document.createElement('div');d.className='ph'+(req&&!ed.fotos[k]?' req':'');d.setAttribute('role','button');d.tabIndex=0;
+    const d=document.createElement('div');d.className='ph';d.setAttribute('role','button');d.tabIndex=0;
     if(ed.fotos[k]){const i=document.createElement('img');i.src=ed.fotos[k];i.alt=label;const c=document.createElement('span');c.className='cap';c.textContent=label;const tr=document.createElement('span');tr.className='tr';tr.textContent='Trocar';d.append(i,c,tr)}
-    else d.textContent='+ '+label+(req?'':'');
+    else d.textContent='+ '+label.replace(/ \((se tiver|se der|opcional)\)/,'');
     const go=()=>{slot=k;$('#cam').value='';$('#cam').click()};
     d.addEventListener('click',go);d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
     box.appendChild(d);
@@ -299,39 +323,40 @@ function renderPerg(){
 }
 function openEdit(){
   const t=tipo(ed.tipo);
-  $('#e-title').textContent=t.nome;$('#e-sub').textContent=ed.novo?'Toque nos quadros para fotografar.':'Altere o que precisar.';
+  $('#e-title').textContent=t.nome;$('#e-sub').textContent='Foto opcional: toque num quadro para fotografar. Se preferir, descreva nos detalhes.';
   $('#e-hint').textContent=t.dica||'';$('#e-hint').hidden=!t.dica;
   $('#apl-t').textContent=t.outro?'Que aparelho é?':'Apelido (opcional) — ex.: da cozinha, do quarto';
-  $('#apelido').value=ed.apelido;$('#qv').textContent=ed.qtd;$('#err2').textContent='';$('#e-del').hidden=!!ed.novo;
+  $('#apelido').value=ed.apelido;$('#detalhes').value=ed.detalhes||'';$('#qv').textContent=ed.qtd;$('#err2').textContent='';$('#e-del').hidden=!!ed.novo;
   renderPhotos();renderPerg();show('edit');
 }
 $('#qm').addEventListener('click',()=>{ed.qtd=Math.max(1,ed.qtd-1);$('#qv').textContent=ed.qtd});
 $('#qp').addEventListener('click',()=>{ed.qtd=Math.min(50,ed.qtd+1);$('#qv').textContent=ed.qtd});
 $('#apelido').addEventListener('input',e=>{ed.apelido=e.target.value});
+$('#detalhes').addEventListener('input',e=>{ed.detalhes=e.target.value});
 $('#e-cancel').addEventListener('click',()=>{ed=null;show('itens')});
-$('#e-save').addEventListener('click',()=>{
+function saveEd(){
   const t=tipo(ed.tipo);
-  const falta=t.fotos.find(([k,,req])=>req&&!ed.fotos[k]);
-  if(falta){$('#err2').textContent='Falta a foto: '+falta[1].toLowerCase()+'.';return}
-  if(t.outro&&!ed.apelido.trim()){$('#err2').textContent='Diga que aparelho é.';return}
-  if(t.perg.some(([k])=>!ed.resp[k])){$('#err2').textContent='Responda todas as perguntas (pode ser “Não sei”).';return}
-  const it={id:ed.id,tipo:ed.tipo,apelido:ed.apelido.trim(),qtd:ed.qtd,resp:{...ed.resp},fotos:{...ed.fotos}};
+  if(t.outro&&!ed.apelido.trim()){$('#err2').textContent='Diga que aparelho é.';return false}
+  if(t.perg.some(([k])=>!ed.resp[k])){$('#err2').textContent='Responda todas as perguntas (pode ser “Não sei”).';return false}
+  const it={id:ed.id,tipo:ed.tipo,apelido:ed.apelido.trim(),detalhes:(ed.detalhes||'').trim(),qtd:ed.qtd,resp:{...ed.resp},fotos:{...ed.fotos}};
   const i=st.itens.findIndex(x=>x.id===it.id);if(i>=0)st.itens[i]=it;else st.itens.push(it);
-  ed=null;show('itens');
-});
+  ed=null;persist();return true;
+}
+$('#e-save').addEventListener('click',()=>{if(saveEd())show('itens')});
+$('#e-save2').addEventListener('click',()=>{if(saveEd())show('tipo')});
 $('#e-del').addEventListener('click',()=>{st.itens=st.itens.filter(x=>x.id!==ed.id);ed=null;show('itens')});
 
 /* lista */
-function resumo(it){const t=tipo(it.tipo);return it.qtd+' un · '+t.perg.map(([k])=>it.resp[k]).filter(Boolean).join(' · ')}
+function resumo(it){const t=tipo(it.tipo);const r=t.perg.map(([k])=>it.resp[k]).filter(Boolean);return it.qtd+' un'+(r.length?' · '+r.join(' · '):' · toque em Editar para detalhar (opcional)')+(it.detalhes?' · '+it.detalhes:'')}
 function renderList(){
   const ul=$('#list');ul.textContent='';
   st.itens.forEach(it=>{
     const t=tipo(it.tipo);const li=document.createElement('li');li.className='item';
-    const im=document.createElement('img');im.src=it.fotos.aparelho||it.fotos.etiqueta||'';im.alt='';
+    let im;const ft=it.fotos.aparelho||it.fotos.etiqueta;if(ft){im=document.createElement('img');im.src=ft;im.alt=''}else{im=document.createElement('div');im.className='noimg';im.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[t.id]+'</svg>'}
     const d=document.createElement('div');const b=document.createElement('b');b.textContent=t.outro?it.apelido:(t.nome+(it.apelido?' – '+it.apelido:''));
     const s=document.createElement('small');s.textContent=resumo(it);d.append(b,s);
     const e=document.createElement('button');e.type='button';e.textContent='Editar';
-    e.addEventListener('click',()=>{ed={...it,resp:{...it.resp},fotos:{...it.fotos}};openEdit()});
+    e.addEventListener('click',()=>{ed={...it,detalhes:it.detalhes||'',resp:{...it.resp},fotos:{...it.fotos}};openEdit()});
     li.append(im,d,e);ul.appendChild(li);
   });
   $('#empty').hidden=st.itens.length>0;$('#go2').disabled=!st.itens.length;
@@ -341,10 +366,38 @@ $('#go2').addEventListener('click',()=>show('enviar'));
 $('#back1').addEventListener('click',()=>show('dados'));
 $('#back2').addEventListener('click',()=>show('itens'));
 
+/* vários de uma vez */
+let loteQ={};
+function renderLote(){
+  const box=$('#lote');box.textContent='';
+  for(const t of TIPOS){if(t.outro)continue;const q=loteQ[t.id]||0;
+    const row=document.createElement('div');row.className='lrow'+(q?' on':'');
+    row.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[t.id]+'</svg>';
+    const nm=document.createElement('span');nm.textContent=t.nome;
+    const qd=document.createElement('div');qd.className='qty';
+    const m=document.createElement('button');m.type='button';m.textContent='−';m.setAttribute('aria-label','Menos '+t.nome);
+    const o=document.createElement('output');o.textContent=q;
+    const p=document.createElement('button');p.type='button';p.textContent='+';p.setAttribute('aria-label','Mais '+t.nome);
+    m.addEventListener('click',()=>{loteQ[t.id]=Math.max(0,q-1);renderLote()});
+    p.addEventListener('click',()=>{loteQ[t.id]=Math.min(50,q+1);renderLote()});
+    qd.append(m,o,p);row.append(nm,qd);box.appendChild(row);
+  }
+  const tot=Object.values(loteQ).reduce((a,b)=>a+b,0);
+  $('#lote-ok').textContent=tot?'Adicionar '+tot+(tot>1?' aparelhos':' aparelho'):'Adicionar itens';$('#err4').textContent='';
+}
+$('#lote-btn').addEventListener('click',()=>{loteQ={};renderLote();show('lote')});
+$('#lote-cancel').addEventListener('click',()=>show('itens'));
+$('#lote-ok').addEventListener('click',()=>{
+  const ent=Object.entries(loteQ).filter(([,q])=>q>0);
+  if(!ent.length){$('#err4').textContent='Marque a quantidade de pelo menos um aparelho.';return}
+  for(const[id,q]of ent)st.itens.push({id:gid(),tipo:id,apelido:'',detalhes:'',qtd:q,resp:{},fotos:{}});
+  show('itens');
+});
+
 /* envio */
 function payload(){
   return{formato:'automatize-levantamento',versao:2,criado:new Date().toISOString(),consultor:CONSULTOR,cliente:{...st.cliente},autorizacaoLGPD:true,
-    itens:st.itens.map(it=>{const t=tipo(it.tipo);const r={};for(const[k,q]of t.perg)r[k]={pergunta:q,resposta:it.resp[k]||'Não sei'};
+    itens:st.itens.map(it=>{const t=tipo(it.tipo);const r={};for(const[k,q]of t.perg)r[k]={pergunta:q,resposta:it.resp[k]||'Não sei'};if(it.detalhes)r.detalhes={pergunta:'Detalhes informados pelo cliente:',resposta:it.detalhes};
       return{id:it.id,tipo:it.tipo,tipoNome:t.nome,especial:!!t.especial,apelido:it.apelido,qtd:it.qtd,respostas:r,fotoAparelho:it.fotos.aparelho||null,fotoEtiqueta:it.fotos.etiqueta||null}})};
 }
 const slug=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40)||'cliente';
